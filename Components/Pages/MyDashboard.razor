@@ -1,0 +1,84 @@
+﻿@using DashboardData.Models
+@using DashboardData.Services
+@page "/dashboard"
+@rendermode InteractiveServer
+@attribute [StreamRendering]
+@inject ISensorService SensorService
+@inject NavigationManager NavManager
+@using DashboardData.Components.UI
+
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <KpiCard Title="Total Sensors"
+                 Value="@TotalSensors.ToString()"
+                 BackgroundColorClass="bg-primary"
+                 IconClass="bi-box-seam" />
+    </div>
+    <div class="col-md-4 mb-3">
+        <KpiCard Title="Global Average"
+                 Value="@($"{Average:F1} °C")"
+                 BackgroundColorClass="bg-success"
+                 IconClass="bi-bullseye" />
+    </div>
+    <div class="col-md-4 mb-3">
+        <KpiCard Title="Max Value"
+                 Value="@($"{MaxValue:F1} °C")"
+                 BackgroundColorClass="bg-danger"
+                 IconClass="bi-thermometer-high" />
+    </div>
+</div>
+
+<a href="/edit-sensor" class="btn btn-success mb-3">+ Nouveau Capteur</a>
+<button class="btn btn-secondary mb-3" @onclick="LoadAll">Toutes les sondes</button>
+<button class="btn btn-danger mb-3" @onclick="LoadCritical">Alertes (> 30.0)</button>
+<button class="btn btn-outline-secondary mb-3" @onclick="() => ShowCards = !ShowCards">
+    <i class="bi bi-arrow-left-right"></i> Changer de Vue
+</button>
+
+@if (ShowCards)
+{
+    <div class="row">
+        @foreach (var sensor in Sensors ?? new())
+        {
+            <div class="col-md-3 mb-3">
+                <SensorCard Sensor="sensor" />
+            </div>
+        }
+    </div>
+}
+else
+{
+    <SensorTable Sensors="Sensors" OnDeleteClicked="DeleteSensor" />
+}
+
+@code {
+    private List<SensorData> Sensors;
+    private int TotalSensors;
+    private double Average;
+    private double MaxValue;
+    private bool ShowCards = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAll();
+    }
+
+    private async Task LoadAll()
+    {
+        Sensors = await SensorService.GetSensorsAsync();
+        TotalSensors = await SensorService.GetTotalCountAsync();
+        Average = await SensorService.GetAverageValueAsync();
+        MaxValue = await SensorService.GetMaxValueAsync();
+    }
+
+    private async Task LoadCritical()
+    {
+        Sensors = await SensorService.GetCriticalSensorsAsync(30.0);
+    }
+
+    private async Task DeleteSensor(int id)
+    {
+        await SensorService.DeleteSensorAsync(id);
+        await LoadAll();
+    }
+}
