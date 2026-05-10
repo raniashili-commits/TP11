@@ -1,13 +1,13 @@
 ﻿@using DashboardData.Models
 @using DashboardData.Services
 @using Radzen
+@using Radzen.Blazor
 @page "/dashboard"
 @rendermode InteractiveServer
 @attribute [StreamRendering]
 @inject ISensorService SensorService
 @inject NavigationManager NavManager
 @using DashboardData.Components.UI
-@using Radzen.Blazor
 
 <div class="row mb-4">
     <div class="col-md-4 mb-3">
@@ -32,7 +32,6 @@
 
 <a href="/edit-sensor" class="btn btn-success mb-3">+ Nouveau Capteur</a>
 <button class="btn btn-secondary mb-3" @onclick="LoadAll">Toutes les sondes</button>
-<button class="btn btn-danger mb-3" @onclick="LoadCritical">Alertes (> 30.0)</button>
 <button class="btn btn-outline-secondary mb-3" @onclick="() => ShowCards = !ShowCards">
     <i class="bi bi-arrow-left-right"></i> Changer de Vue
 </button>
@@ -93,10 +92,29 @@
     </div>
 </div>
 
+<div class="row mb-3">
+    <div class="col-md-6">
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text"
+                   @bind="SearchText"
+                   @bind:event="oninput"
+                   class="form-control"
+                   placeholder="Rechercher par nom de capteur..." />
+        </div>
+    </div>
+    <div class="col-md-3 d-flex align-items-center">
+        <div class="form-check">
+            <InputCheckbox class="form-check-input" @bind-Value="ShowCriticalOnly" />
+            <label class="form-check-label">Afficher alertes (&gt; 30.0)</label>
+        </div>
+    </div>
+</div>
+
 @if (ShowCards)
 {
     <div class="row">
-        @foreach (var sensor in Sensors ?? new())
+        @foreach (var sensor in FilteredSensors)
         {
             <div class="col-md-3 mb-3">
                 <SensorCard Sensor="sensor" />
@@ -109,60 +127,93 @@ else
     <SensorTable Sensors="FilteredSensors"
                  LocationStats="LocationStats"
                  OnDeleteClicked="DeleteSensor"
-                 OnChartSeriesClick="OnChartClick" />
+                 OnChartSeriesClick="OnChartClick"
+                 OnSortRequested="ToggleSort" />
 }
 
 @code {
-    private List<SensorData> Sensors;
     private int TotalSensors;
     private double Average;
     private double MaxValue;
     private bool ShowCards = false;
     private List<LocationStat> LocationStats = new();
     private List<LocationCountStat> CountStats = new();
+    private List<SensorData> FilteredSensors = new();
     private string? SelectedLocationFilter = null;
+    private string _searchText = "";
+    private bool _showCriticalOnly = false;
+    private bool _sortAscending = true;
 
-    private List<SensorData> FilteredSensors => SelectedLocationFilter == null
-        ? Sensors
-        : Sensors.Where(s => s.Location?.Name == SelectedLocationFilter).ToList();
-
-    private void OnChartClick(SeriesClickEventArgs args)
+    private string SearchText
     {
-        string clickedLocation = args.Category.ToString();
-        if (SelectedLocationFilter == clickedLocation)
-            SelectedLocationFilter = null;
-        else
-            SelectedLocationFilter = clickedLocation;
+        get => _searchText;
+        set
+        {
+            _searchText = value;
+            _ = ExecuteSearch();
+        }
     }
 
-    private string FormatTemp(object value)
+    private bool ShowCriticalOnly
     {
-        return Math.Round((double)value, 1) + " °C";
+        get => _showCriticalOnly;
+        set
+        {
+            _showCriticalOnly = value;
+            _ = ExecuteSearch();
+        }
     }
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadAll();
+        await ExecuteSearch();
+        TotalSensors = await SensorService.GetTotalCountAsync();
+        Average = await SensorService.GetAverageValueAsync();
+        MaxValue = await SensorService.GetMaxValueAsync();
         LocationStats = await SensorService.GetAverageValueByLocationAsync();
         CountStats = await SensorService.GetSensorCountByLocationAsync();
     }
 
+    private async Task OnChartClick(SeriesClickEventArgs args)
+    {
+        string clickedLocation = args.Category.ToString();
+        SelectedLocationFilter = SelectedLocationFilter == clickedLocation ? null : clickedLocation;
+        await ExecuteSearch();
+    }
+
+    private async Task ExecuteSearch()
+    {
+        FilteredSensors = await SensorService.SearchSensorsAsync(SelectedLocationFilter, SearchText, ShowCriticalOnly);
+        await InvokeAsync(StateHasChanged);
+    }
+
     private async Task LoadAll()
     {
-        Sensors = await SensorService.GetSensorsAsync();
+        SelectedLocationFilter = null;
+        _searchText = "";
+        _showCriticalOnly = false;
+        await ExecuteSearch();
         TotalSensors = await SensorService.GetTotalCountAsync();
         Average = await SensorService.GetAverageValueAsync();
         MaxValue = await SensorService.GetMaxValueAsync();
-    }
-
-    private async Task LoadCritical()
-    {
-        Sensors = await SensorService.GetCriticalSensorsAsync(30.0);
     }
 
     private async Task DeleteSensor(int id)
     {
         await SensorService.DeleteSensorAsync(id);
         await LoadAll();
+    }
+
+    private void ToggleSort()
+    {
+        _sortAscending = !_sortAscending;
+        FilteredSensors = _sortAscending
+            ? FilteredSensors.OrderBy(s => s.Value).ToList()
+            : FilteredSensors.OrderByDescending(s => s.Value).ToList();
+    }
+
+    private string FormatTemp(object value)
+    {
+        return Math.Round((double)value, 1) + " °C";
     }
 }

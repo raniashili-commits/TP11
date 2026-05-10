@@ -16,5 +16,6 @@ namespace DashboardData.Services
         Task DeleteSensorAsync(int id);
         Task<List<LocationStat>> GetAverageValueByLocationAsync();
         Task<List<LocationCountStat>> GetSensorCountByLocationAsync();
+        Task<List<SensorData>> SearchSensorsAsync(string? locationName, string? searchText, bool criticalOnly = false);
     }
 }

@@ -1,6 +1,4 @@
 @using DashboardData.Models
-@using Radzen.Blazor
-@using DashboardData.Models
 @using Radzen
 @using Radzen.Blazor
 
@@ -26,7 +24,11 @@
         <tr>
             <th>Sensor</th>
             <th>Location</th>
-            <th>Value</th>
+            <th>
+                <button class="btn btn-sm btn-link p-0 text-white" @onclick="() => OnSortRequested.InvokeAsync()">
+                    Value <i class="bi bi-arrow-down-up"></i>
+                </button>
+            </th>
             <th>Actions</th>
         </tr>
     </thead>
@@ -69,6 +71,9 @@
 
     [Parameter]
     public EventCallback<SeriesClickEventArgs> OnChartSeriesClick { get; set; }
+
+    [Parameter]
+    public EventCallback OnSortRequested { get; set; }
 
     private async Task OnChartClick(SeriesClickEventArgs args)
     {

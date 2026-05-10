@@ -1,7 +1,6 @@
 ﻿using DashboardData.Data;
 using DashboardData.Models;
 using Microsoft.EntityFrameworkCore;
-using DashboardData.Models;
 
 namespace DashboardData.Services
 {
@@ -14,11 +13,8 @@ namespace DashboardData.Services
             this._dbContext = dbContext;
         }
 
-        // --- Méthodes de lecture (Read) ---
-
         public async Task<List<SensorData>> GetSensorsAsync()
         {
-            // EF Core traduit Include par un JOIN SQL vers la table Location
             return await _dbContext.Sensors
                 .Include(s => s.Location)
                 .ToListAsync();
@@ -31,36 +27,27 @@ namespace DashboardData.Services
 
         public async Task<SensorData?> GetSensorByIdAsync(int id)
         {
-            // FindAsync cherche directement par la Clé Primaire (Id)
             return await _dbContext.Sensors.FindAsync(id);
         }
-
-        // --- Méthodes d'écriture (Create, Update, Delete) ---
 
         public async Task AddSensorAsync(SensorData sensor)
         {
             sensor.LastUpdate = DateTime.Now;
-
-            // Historisation de la valeur initiale (TP5)
             sensor.Values.Add(new SensorValueHistory {
                 MeasuredValue = sensor.Value,
                 Date = DateTime.Now
             });
-
             await _dbContext.Sensors.AddAsync(sensor);
             await _dbContext.SaveChangesAsync();
         }
 
         public async Task UpdateSensorAsync(SensorData sensor)
         {
-            sensor.LastUpdate = DateTime.Now; // Mise à jour de la date
-
-            // Ajout à l'historique lors d'une modification (TP5)
+            sensor.LastUpdate = DateTime.Now;
             sensor.Values.Add(new SensorValueHistory {
                 MeasuredValue = sensor.Value,
                 Date = DateTime.Now
             });
-
             _dbContext.Sensors.Update(sensor);
             await _dbContext.SaveChangesAsync();
         }
@@ -75,15 +62,13 @@ namespace DashboardData.Services
             }
         }
 
-        // --- Méthodes de statistiques (Existantes) ---
-
         public async Task<List<SensorData>> GetCriticalSensorsAsync(double threshold)
         {
             return await _dbContext.Sensors
                 .Include(s => s.Location)
-                .Where(s => s.Value > threshold) 
-                .OrderByDescending(s => s.Value) 
-                .ToListAsync();                  
+                .Where(s => s.Value > threshold)
+                .OrderByDescending(s => s.Value)
+                .ToListAsync();
         }
 
         public async Task<double> GetAverageValueAsync()
@@ -102,31 +87,47 @@ namespace DashboardData.Services
         {
             return await _dbContext.Sensors.CountAsync();
         }
+
         public async Task<List<LocationStat>> GetAverageValueByLocationAsync()
-{
-    // EF Core traduit ceci en : SELECT Location, AVG(Value) FROM Sensors GROUP BY Location
-    return await _dbContext.Sensors
-        .Include(s => s.Location)
-        .GroupBy(s => s.Location.Name)
-        .Select(g => new LocationStat 
-        { 
-            LocationName = g.Key ?? "Inconnu", 
-            AverageValue = g.Average(s => s.Value) 
-        })
-        .ToListAsync();
-}
-public async Task<List<LocationCountStat>> GetSensorCountByLocationAsync()
-{
-    return await _dbContext.Sensors
-        .Include(s => s.Location)
-        .GroupBy(s => s.Location.Name)
-        .Select(g => new LocationCountStat
         {
-            LocationName = g.Key ?? "Inconnu",
-            Count = g.Count()
-        })
-        .ToListAsync();
-}
-        
+            return await _dbContext.Sensors
+                .Include(s => s.Location)
+                .GroupBy(s => s.Location.Name)
+                .Select(g => new LocationStat
+                {
+                    LocationName = g.Key ?? "Inconnu",
+                    AverageValue = g.Average(s => s.Value)
+                })
+                .ToListAsync();
+        }
+
+        public async Task<List<LocationCountStat>> GetSensorCountByLocationAsync()
+        {
+            return await _dbContext.Sensors
+                .Include(s => s.Location)
+                .GroupBy(s => s.Location.Name)
+                .Select(g => new LocationCountStat
+                {
+                    LocationName = g.Key ?? "Inconnu",
+                    Count = g.Count()
+                })
+                .ToListAsync();
+        }
+
+        public async Task<List<SensorData>> SearchSensorsAsync(string? locationName, string? searchText, bool criticalOnly = false)
+        {
+            IQueryable<SensorData> query = _dbContext.Sensors.Include(s => s.Location).AsQueryable();
+
+            if (!string.IsNullOrEmpty(locationName))
+                query = query.Where(s => s.Location.Name == locationName);
+
+            if (!string.IsNullOrEmpty(searchText))
+                query = query.Where(s => s.Name.Contains(searchText));
+
+            if (criticalOnly)
+                query = query.Where(s => s.Value > 30.0);
+
+            return await query.ToListAsync();
+        }
     }
 }
