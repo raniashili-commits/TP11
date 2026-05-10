@@ -1,16 +1,14 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using DashboardData.Models;
 
-namespace DashboardData.Data
+namespace DashboardData.Data;
+
+public class AppDbContext : IdentityDbContext<IdentityUser>
 {
-    public class AppDbContext : DbContext
-    {
-        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
-
-        // DbSets for each entity, every DbSet represents a table in the database
-        public DbSet<SensorData> Sensors { get; set; }
-        public DbSet<Location> Locations { get; set; }
-        public DbSet<Tag> Tags { get; set; }
-    }
+    public DbSet<SensorData> Sensors { get; set; }
+    public DbSet<Location> Locations { get; set; }
 }
