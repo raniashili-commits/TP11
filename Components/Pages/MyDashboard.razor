@@ -1,11 +1,13 @@
 ﻿@using DashboardData.Models
 @using DashboardData.Services
+@using Radzen
 @page "/dashboard"
 @rendermode InteractiveServer
 @attribute [StreamRendering]
 @inject ISensorService SensorService
 @inject NavigationManager NavManager
 @using DashboardData.Components.UI
+@using Radzen.Blazor
 
 <div class="row mb-4">
     <div class="col-md-4 mb-3">
@@ -35,6 +37,62 @@
     <i class="bi bi-arrow-left-right"></i> Changer de Vue
 </button>
 
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-bar-chart-fill text-primary"></i> Températures Moyennes</h5>
+            </div>
+            <div class="card-body">
+                <RadzenChart SeriesClick="@OnChartClick">
+                    <RadzenColumnSeries Data="@LocationStats" CategoryProperty="LocationName" ValueProperty="AverageValue" Title="Moyenne" Fill="#0d6efd" />
+                    <RadzenValueAxis Formatter="@FormatTemp" />
+                    <RadzenLegend Visible="false" />
+                </RadzenChart>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-speedometer2 text-danger"></i> Valeur Max Détectée</h5>
+            </div>
+            <div class="card-body text-center d-flex flex-column justify-content-center">
+                <RadzenRadialGauge Style="width: 100%; height: 250px;">
+                    <RadzenRadialGaugeScale StartAngle="0" EndAngle="100" Step="20">
+                        <RadzenRadialGaugeScalePointer Value="@MaxValue" Length="0.6" ShowValue="true" />
+                        <RadzenRadialGaugeScaleRange From="0" To="40" Fill="green" />
+                        <RadzenRadialGaugeScaleRange From="40" To="70" Fill="orange" />
+                        <RadzenRadialGaugeScaleRange From="70" To="100" Fill="red" />
+                    </RadzenRadialGaugeScale>
+                </RadzenRadialGauge>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-pie-chart-fill text-info"></i> Répartition par Lieu</h5>
+            </div>
+            <div class="card-body text-center">
+                <RadzenChart>
+                    <RadzenDonutSeries Data="@CountStats" CategoryProperty="LocationName" ValueProperty="Count">
+                        <TitleTemplate>
+                            <div class="rz-donut-content">
+                                <div>Total</div>
+                                <div>@TotalSensors</div>
+                            </div>
+                        </TitleTemplate>
+                    </RadzenDonutSeries>
+                </RadzenChart>
+            </div>
+        </div>
+    </div>
+</div>
+
 @if (ShowCards)
 {
     <div class="row">
@@ -48,7 +106,10 @@
 }
 else
 {
-    <SensorTable Sensors="Sensors" OnDeleteClicked="DeleteSensor" />
+    <SensorTable Sensors="FilteredSensors"
+                 LocationStats="LocationStats"
+                 OnDeleteClicked="DeleteSensor"
+                 OnChartSeriesClick="OnChartClick" />
 }
 
 @code {
@@ -57,10 +118,33 @@ else
     private double Average;
     private double MaxValue;
     private bool ShowCards = false;
+    private List<LocationStat> LocationStats = new();
+    private List<LocationCountStat> CountStats = new();
+    private string? SelectedLocationFilter = null;
+
+    private List<SensorData> FilteredSensors => SelectedLocationFilter == null
+        ? Sensors
+        : Sensors.Where(s => s.Location?.Name == SelectedLocationFilter).ToList();
+
+    private void OnChartClick(SeriesClickEventArgs args)
+    {
+        string clickedLocation = args.Category.ToString();
+        if (SelectedLocationFilter == clickedLocation)
+            SelectedLocationFilter = null;
+        else
+            SelectedLocationFilter = clickedLocation;
+    }
+
+    private string FormatTemp(object value)
+    {
+        return Math.Round((double)value, 1) + " °C";
+    }
 
     protected override async Task OnInitializedAsync()
     {
         await LoadAll();
+        LocationStats = await SensorService.GetAverageValueByLocationAsync();
+        CountStats = await SensorService.GetSensorCountByLocationAsync();
     }
 
     private async Task LoadAll()

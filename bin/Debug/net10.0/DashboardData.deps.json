@@ -9,7 +9,8 @@
       "DashboardData/1.0.0": {
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Design": "10.0.3",
-          "Microsoft.EntityFrameworkCore.Sqlite": "10.0.3"
+          "Microsoft.EntityFrameworkCore.Sqlite": "10.0.3",
+          "Radzen.Blazor": "10.3.2"
         },
         "runtime": {
           "DashboardData.dll": {}
@@ -420,6 +421,14 @@
           }
         }
       },
+      "Radzen.Blazor/10.3.2": {
+        "runtime": {
+          "lib/net10.0/Radzen.Blazor.dll": {
+            "assemblyVersion": "10.3.2.0",
+            "fileVersion": "10.3.2.0"
+          }
+        }
+      },
       "SQLitePCLRaw.bundle_e_sqlite3/2.1.11": {
         "dependencies": {
           "SQLitePCLRaw.lib.e_sqlite3": "2.1.11",
@@ -771,6 +780,13 @@
       "sha512": "sha512-HrC5BXdl00IP9zeV+0Z848QWPAoCr9P3bDEZguI+gkLcBKAOxix/tLEAAHC+UvDNPv4a2d18lOReHMOagPa+zQ==",
       "path": "newtonsoft.json/13.0.3",
       "hashPath": "newtonsoft.json.13.0.3.nupkg.sha512"
+    },
+    "Radzen.Blazor/10.3.2": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-wleqMVX9Iy1o8wl7JkwptBZg/rYoDarpNRIZBLNTOodqUBDEaM1L00Lq6hx/8nUrY7yaiWcj8OHAkdx2ObFDRw==",
+      "path": "radzen.blazor/10.3.2",
+      "hashPath": "radzen.blazor.10.3.2.nupkg.sha512"
     },
     "SQLitePCLRaw.bundle_e_sqlite3/2.1.11": {
       "type": "package",

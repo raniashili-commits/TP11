@@ -1,6 +1,7 @@
 ﻿using DashboardData.Data;
 using DashboardData.Models;
 using Microsoft.EntityFrameworkCore;
+using DashboardData.Models;
 
 namespace DashboardData.Services
 {
@@ -101,5 +102,31 @@ namespace DashboardData.Services
         {
             return await _dbContext.Sensors.CountAsync();
         }
+        public async Task<List<LocationStat>> GetAverageValueByLocationAsync()
+{
+    // EF Core traduit ceci en : SELECT Location, AVG(Value) FROM Sensors GROUP BY Location
+    return await _dbContext.Sensors
+        .Include(s => s.Location)
+        .GroupBy(s => s.Location.Name)
+        .Select(g => new LocationStat 
+        { 
+            LocationName = g.Key ?? "Inconnu", 
+            AverageValue = g.Average(s => s.Value) 
+        })
+        .ToListAsync();
+}
+public async Task<List<LocationCountStat>> GetSensorCountByLocationAsync()
+{
+    return await _dbContext.Sensors
+        .Include(s => s.Location)
+        .GroupBy(s => s.Location.Name)
+        .Select(g => new LocationCountStat
+        {
+            LocationName = g.Key ?? "Inconnu",
+            Count = g.Count()
+        })
+        .ToListAsync();
+}
+        
     }
 }
